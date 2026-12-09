@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Inside a Changing Brain: an interactive simulation of a glowing network of neurons. Slide forward through 20 years of Alzheimer's-type disease, watch plaques build up and connections fade, then try treatment early or late to see how much of the network you can save.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Inside a Changing Brain: a brain-disease simulation">
+<meta name="twitter:description" content="Watch a network of neurons fire, then slide through 20 years of disease. Plaques build, connections fade. Try treatment early or late.">
+<meta name="twitter:image" content="https://jimsantana1.github.io/changing-brain-sim/share.png">
+<meta property="og:title" content="Inside a Changing Brain: a brain-disease simulation">
+<meta property="og:description" content="Slide forward through years of disease and watch a glowing neuron network lose its plaques-and-tangles battle. Then see how much earlier treatment saves.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jimsantana1.github.io/changing-brain-sim/">
+<meta property="og:image" content="https://jimsantana1.github.io/changing-brain-sim/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<title>Inside a Changing Brain: a brain-disease simulation</title>
+<style>
+:root{
+  --bg-page:#09090b; --bg-accent:#2563eb; --bg-neutral:#1c1f2a; --border:#3a3f4e; --border-accent:#60a5fa;
+  --radius:8px; --surface-2:#14161e; --text-accent:#f8fafc; --text-primary:#f3f4f6; --text-secondary:#9aa3b2;
+  --good:#4ade80; --warn:#fbbf24; --bad:#f87171; --cyan:#5fd8ff; --amber:#ffb23e; --mag:#ff5fd2;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg-page);color:var(--text-primary);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45;-webkit-text-size-adjust:100%}
+.page{max-width:1020px;margin:0 auto;padding:18px 14px 48px}
+h1{font-size:1.45rem;font-weight:650;margin:0 0 4px;color:var(--text-accent)}
+h2{font-size:.95rem;font-weight:600;margin:0 0 8px;color:var(--text-accent)}
+.lede{color:var(--text-secondary);font-size:14px;margin:0 0 14px;max-width:70ch}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:880px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card:last-child{margin-bottom:0}
+button{font:inherit;background:var(--bg-neutral);color:var(--text-primary);border:.5px solid var(--border);border-radius:var(--radius);
+  padding:9px 12px;cursor:pointer;min-height:44px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:hover{border-color:var(--border-accent)}
+button.primary{background:var(--bg-accent);border-color:var(--bg-accent);color:#fff;font-weight:600}
+button.on{border-color:var(--border-accent);background:#1e2a4a}
+button.tx.on{border-color:#5fd8ff;background:#0f2f3d;box-shadow:0 0 12px #5fd8ff44 inset}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+@media(max-width:520px){.hud{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--surface-2);border:.5px solid var(--border);border-radius:10px;padding:7px 9px;min-width:0}
+.stat .k{font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-size:1.1rem;font-weight:650;white-space:nowrap}
+.bar{height:5px;background:#272b38;border-radius:3px;overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;width:0%;background:var(--good);transition:width .25s,background .25s}
+.stage{position:relative;border:.5px solid var(--border);border-radius:12px;overflow:hidden;background:#04060b;line-height:0;box-shadow:0 0 40px #0a2a4a33}
+canvas{width:100%;height:auto;display:block}
+#cv{touch-action:pan-y;cursor:pointer}
+.caption{font-size:14px;margin:10px 2px 0;min-height:3.9em;line-height:1.4}
+.caption b{color:var(--text-accent)}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.gauges .g{font-size:12px;color:var(--text-secondary)}
+.gauges .g b{color:var(--text-primary)}
+.optlabel{font-size:13px;font-weight:600;margin:14px 0 6px;color:var(--text-accent)}
+.optlabel:first-of-type{margin-top:0}
+.help{font-size:12px;color:var(--text-secondary);margin-top:6px;min-height:2.6em}
+.opt2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.opt3 button,.opt2 button{font-size:13px;padding:7px 6px;line-height:1.25}
+.opt3 button small{display:block;font-size:11px;color:var(--text-secondary);margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--cyan);height:34px}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--text-secondary)}
+#result p{margin:0 0 8px;font-size:14px}
+#result .big{color:var(--text-accent);font-size:15px}
+.cmp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}
+.cmp div{background:#0d1018;border:.5px solid var(--border);border-radius:8px;padding:6px 4px;text-align:center;font-size:11px;color:var(--text-secondary);line-height:1.25}
+.cmp div b{display:block;font-size:1.05rem;color:var(--text-primary)}
+.cmp div.me{border-color:var(--cyan);box-shadow:0 0 10px #5fd8ff44}
+.cmp div.me b{color:var(--cyan)}
+.cmpt{font-size:12px;color:var(--text-secondary);margin:8px 0 0}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text-secondary);margin-top:8px;line-height:1.3}
+.key span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--c);box-shadow:0 0 6px var(--c)}
+details summary{cursor:pointer;font-weight:600;color:var(--text-accent);min-height:28px}
+details p,details li{font-size:13.5px;color:#d4d8e0}
+details ul{padding-left:18px;margin:8px 0}
+.note{color:var(--text-secondary);font-size:12.5px}
+.credit{margin-top:16px;font-size:12.5px;color:var(--text-secondary);text-align:center}
+.credit a{color:var(--border-accent)}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Inside a Changing Brain</h1>
+  <p class="lede">A network of neurons passes signals back and forth. Slide forward through twenty years of Alzheimer's-type disease and watch sticky plaques build up, tangles form inside the cells, and connections fade. Then try treatment, early or late, and see how much of the network you can save.</p>
+
+  <div class="grid">
+    <div>
+      <div class="hud" aria-live="polite">
+        <div class="stat"><div class="k">Years of disease</div><div class="v" id="hYear">0</div></div>
+        <div class="stat"><div class="k">Connections left</div><div class="v" id="hConn">100%</div><div class="bar"><i id="bConn"></i></div></div>
+        <div class="stat"><div class="k">Neurons working</div><div class="v" id="hAlive">100%</div><div class="bar"><i id="bAlive"></i></div></div>
+        <div class="stat"><div class="k">Memory network health</div><div class="v" id="hHealth">100%</div><div class="bar"><i id="bHealth"></i></div></div>
+      </div>
+      <div class="stage"><canvas id="cv" aria-label="Animated network of neurons firing"></canvas></div>
+      <div class="caption" id="caption"></div>
+      <div class="gauges">
+        <div class="g">Plaque in the brain: <b id="gPlaque">0%</b><div class="bar"><i id="bPlaque" style="background:var(--amber)"></i></div></div>
+        <div class="g">Tangles inside cells: <b id="gTau">0%</b><div class="bar"><i id="bTau" style="background:var(--mag)"></i></div></div>
+      </div>
+      <div class="key">
+        <span style="--c:#5fd8ff">Healthy neuron</span>
+        <span style="--c:#ffb23e">Amyloid plaque</span>
+        <span style="--c:#ff5fd2">Tau tangle</span>
+        <span style="--c:#5b6478">Lost neuron</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="optlabel">1. Years of disease: <span id="yrName">0</span></div>
+        <input type="range" id="yr" min="0" max="20" step="0.25" value="0" aria-label="Years of disease">
+        <div class="ticks"><span>Year 0: first quiet changes</span><span>Year 20</span></div>
+        <div class="row" style="margin-top:8px">
+          <button id="bPlay" class="primary" style="flex:1">&#9654; Play forward</button>
+          <button id="bReset">Reset</button>
+        </div>
+
+        <div class="optlabel">2. Treatments (try one, or both)</div>
+        <div class="opt2">
+          <button class="tx" id="bDrug" aria-pressed="false">Drug: Off</button>
+          <button class="tx" id="bLife" aria-pressed="false">Healthy lifestyle: Off</button>
+        </div>
+        <div class="help" id="helpTx"></div>
+
+        <div class="optlabel">3. When treatment starts</div>
+        <div class="opt3" id="optStart">
+          <button data-v="4">Early<small>year 4</small></button>
+          <button data-v="9" class="on">Middle<small>year 9</small></button>
+          <button data-v="14">Late<small>year 14</small></button>
+        </div>
+        <div class="help" id="helpStart"></div>
+      </div>
+
+      <div class="card" id="result">
+        <h2>What your choices change</h2>
+        <div id="resText"></div>
+        <div class="cmpt">Memory network health at year 20, by when treatment starts (using the treatments you switched on):</div>
+        <div class="cmp" id="cmpStart"></div>
+        <div class="cmpt">Which treatment does the work (starting at your chosen time), health at year 20:</div>
+        <div class="cmp" id="cmpWhich"></div>
+        <canvas id="chart" aria-label="Chart of memory network health over twenty years"></canvas>
+        <div class="key"><span style="--c:#7a8296">No treatment</span><span style="--c:#5fd8ff">Your choices</span></div>
+      </div>
+
+      <details class="card" open>
+        <summary>How this works</summary>
+        <p><b>This is a simplified illustration, not medical advice and not real patient data.</b> All the numbers are illustrative, chosen to make the main ideas easy to see. Real disease varies a great deal from person to person, takes decades, and no screen can tell you what will happen to a real brain.</p>
+        <ul>
+          <li><b>The glowing network</b> is a tiny, made-up piece of brain. Signals enter at the top right and travel along the connections. A signal only gets through a connection if it is still healthy enough to carry it.</li>
+          <li><b>Plaques</b> (amber) are clumps of a protein called amyloid that collect between neurons. <b>Tangles</b> (magenta) are twisted threads of another protein, tau, that build up inside cells and spread outward from the memory area.</li>
+          <li><b>Connections thin and fade</b> as the disease advances, and neurons that lose too many of them dim and die. Once lost, they do not come back in this model.</li>
+          <li><b>Memory network health</b> asks one simple question: how well can a signal still reach every part of the network? It falls faster than the cell count because cutting a few key connections can strand whole regions.</li>
+          <li><b>The drug</b> stands in for a plaque-clearing antibody medicine. It clears plaque and slows new plaque, but tangles have already started spreading on their own, so it only slows the decline. <b>Healthy lifestyle</b> stands in for exercise, sleep, blood pressure control and staying socially active, which each help a little. Together, started early, they protect the most.</li>
+          <li><b>Controls:</b> drag the slider or press Play. Tap a neuron to make it fire.</li>
+        </ul>
+        <p class="note">Inspired by the article "Inside a Changing Brain" by Jim Santana. Nothing here predicts what any real treatment will do for any real person.</p>
+      </details>
+    </div>
+  </div>
+  <div class="credit">Made by Jim Santana &middot; <a href="https://www.youtube.com/@JimSantanaAI" target="_blank" rel="noopener">Jim Santana AI</a></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var W=600,H=520,N=74,YMAX=20,DT=0.05;
+var qs=new URLSearchParams(location.search);
+var SEED=parseInt(qs.get('seed')||'7',10)||7;
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var R=rng(SEED);
+function clamp(x,a,b){return x<a?a:x>b?b:x}
+function sstep(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+function lerp(a,b,t){return a+(b-a)*t}
+
+/* ---------- build the network ---------- */
+var nodes=[],edges=[],i,j,k;
+for(i=0;i<N;i++){
+  var best=null,bd=-1;
+  for(k=0;k<18;k++){
+    var x=36+R()*(W-72),y=40+R()*(H-80),md=1e9;
+    for(j=0;j<nodes.length;j++){var dx=nodes[j].x-x,dy=nodes[j].y-y;md=Math.min(md,Math.sqrt(dx*dx+dy*dy));}
+    if(md>bd){bd=md;best={x:x,y:y};}
+  }
+  nodes.push(best);
+}
+function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy);}
+var ekey={};
+function addE(a,b){
+  var key=a<b?a+'_'+b:b+'_'+a;if(ekey[key])return;ekey[key]=1;
+  var A=nodes[a],B=nodes[b],len=dist(A,B),mx=(A.x+B.x)/2,my=(A.y+B.y)/2,nx=-(B.y-A.y)/len,ny=(B.x-A.x)/len,off=(R()-.5)*0.3*len;
+  edges.push({a:a,b:b,len:len*1.04,cx:mx+nx*off,cy:my+ny*off,rand:R(),near:[]});
+}
+for(i=0;i<N;i++){
+  var ord=[];for(j=0;j<N;j++)if(j!==i)ord.push([dist(nodes[i],nodes[j]),j]);
+  ord.sort(function(p,q){return p[0]-q[0]});
+  var cnt=3+(R()<0.45?1:0);
+  for(k=0;k<cnt;k++)if(ord[k][0]<165)addE(i,ord[k][1]);
+}
+(function connect(){ // make sure the network is one piece
+  var comp=[],c=0;for(i=0;i<N;i++)comp[i]=-1;
+  var adj0=[];for(i=0;i<N;i++)adj0[i]=[];
+  edges.forEach(function(e){adj0[e.a].push(e.b);adj0[e.b].push(e.a);});
+  function label(){c=0;for(i=0;i<N;i++)comp[i]=-1;for(i=0;i<N;i++){if(comp[i]>=0)continue;var st=[i];comp[i]=c;while(st.length){var u=st.pop();adj0[u].forEach(function(v){if(comp[v]<0){comp[v]=c;st.push(v);}});}c++;}}
+  label();
+  while(c>1){
+    var bb=1e9,ba=0,bc=0;
+    for(i=0;i<N;i++)for(j=i+1;j<N;j++)if(comp[i]!==comp[j]){var d=dist(nodes[i],nodes[j]);if(d<bb){bb=d;ba=i;bc=j;}}
+    addE(ba,bc);adj0[ba].push(bc);adj0[bc].push(ba);label();
+  }
+})();
+nodes.forEach(function(n){n.adj=[];});
+edges.forEach(function(e,idx){
+  nodes[e.a].adj.push({e:idx,o:e.b,dir:1});
+  nodes[e.b].adj.push({e:idx,o:e.a,dir:-1});
+});
+function nearestTo(fx,fy,cnt){
+  var p=nodes.map(function(n,idx){var dx=n.x-fx*W,dy=n.y-fy*H;return [dx*dx+dy*dy,idx];});
+  p.sort(function(a,b){return a[0]-b[0]});return p.slice(0,cnt).map(function(q){return q[1];});
+}
+var origin=nearestTo(0.27,0.66,1)[0];
+var seeds=nearestTo(0.92,0.14,3);
+var maxd=0;nodes.forEach(function(n){n.d0=dist(n,nodes[origin]);maxd=Math.max(maxd,n.d0);});
+nodes.forEach(function(n){
+  n.d=clamp(n.d0/maxd+(R()-.5)*0.16,0,1);
+  n.thr=0.1+0.55*(0.55*n.d+0.45*R());
+  n.knot=[];for(var q=0;q<9;q++)n.knot.push([R()*6.28,0.55+R()*0.6]);
+  n.h=1;n.tang=0;n.flash=0;n.last=-9;
+});
+edges.forEach(function(e){
+  var dm=(nodes[e.a].d+nodes[e.b].d)/2;
+  e.te=0.02+0.6*(0.5*dm+0.5*e.rand);
+  e.s=1;
+});
+function epos(e,t,out){
+  var A=nodes[e.a],B=nodes[e.b],u=1-t;
+  out.x=u*u*A.x+2*u*t*e.cx+t*t*B.x;out.y=u*u*A.y+2*u*t*e.cy+t*t*B.y;
+}
+/* plaques sit between neurons */
+var PL=26,plaques=[];
+(function(){
+  var ids=edges.map(function(_,idx){return idx;});
+  for(i=ids.length-1;i>0;i--){j=Math.floor(R()*(i+1));var tmp=ids[i];ids[i]=ids[j];ids[j]=tmp;}
+  var th=[];for(i=0;i<PL;i++)th.push((i+0.5)/PL);
+  for(i=th.length-1;i>0;i--){j=Math.floor(R()*(i+1));var t2=th[i];th[i]=th[j];th[j]=t2;}
+  var pt={x:0,y:0};
+  for(i=0;i<PL;i++){
+    epos(edges[ids[i]],0.35+R()*0.3,pt);
+    var blobs=[];for(k=0;k<6;k++)blobs.push([(R()-.5)*14,(R()-.5)*14,3+R()*4.5]);
+    plaques.push({x:pt.x+(R()-.5)*8,y:pt.y+(R()-.5)*8,th:th[i],blobs:blobs,vis:0});
+  }
+  edges.forEach(function(e){
+    var m={x:0,y:0};epos(e,0.5,m);
+    plaques.forEach(function(p,pi){var dx=p.x-m.x,dy=p.y-m.y;if(dx*dx+dy*dy<45*45)e.near.push(pi);});
+    if(e.near.length)e.te-=0.12;
+  });
+})();
+
+/* ---------- disease model (illustrative) ---------- */
+var trajCache={};
+function traj(cfg){
+  var key=(cfg.drug?1:0)+'_'+(cfg.life?1:0)+'_'+cfg.start;
+  if(trajCache[key])return trajCache[key];
+  var A=0.04,T=0.01,D=0,out=[],steps=Math.round(YMAX/DT);
+  for(var s=0;s<=steps;s++){
+    out.push([A,T,D]);
+    var t=s*DT,on=(cfg.drug||cfg.life)&&t>=cfg.start,dr=on&&cfg.drug?1:0,li=on&&cfg.life?1:0;
+    var aRate=0.42*(1-0.6*dr)*(1-0.15*li),aClear=0.3*dr;
+    var tMul=(1-0.2*dr)*(1-0.25*li),dMul=(1-0.1*dr)*(1-0.3*li);
+    var dA=aRate*A*(1-A)+0.004*(1-A)-aClear*A;
+    var dT=tMul*(0.34*T+0.30*A)*(1-T)*0.36;
+    var dD=dMul*(0.095*T+0.01*A)*(1-D);
+    A=clamp(A+dA*DT,0,1);T=clamp(T+dT*DT,0,1);D=clamp(D+dD*DT,0,1);
+  }
+  trajCache[key]=out;return out;
+}
+function stateAt(cfg,yr){
+  var tr=traj(cfg),f=clamp(yr/DT,0,tr.length-1),i0=Math.floor(f),i1=Math.min(tr.length-1,i0+1),w=f-i0;
+  return [lerp(tr[i0][0],tr[i1][0],w),lerp(tr[i0][1],tr[i1][1],w),lerp(tr[i0][2],tr[i1][2],w)];
+}
+/* what the network looks like for a given tangle level and damage level */
+var q=new Array(N);
+function evalNet(A,T,D,applyToNodes){
+  var h=[],tg=[],ii;
+  for(ii=0;ii<N;ii++){
+    var n=nodes[ii];
+    tg[ii]=clamp((T*1.5-n.d*0.9+0.1)/0.35,0,1);
+    h[ii]=1-sstep(n.thr,n.thr+0.3,D*1.05);
+  }
+  var s=[],sum=0,alive=0;
+  for(ii=0;ii<edges.length;ii++){
+    var e=edges[ii],hm=Math.min(h[e.a],h[e.b]),tm=Math.max(tg[e.a],tg[e.b]);
+    var v=(1-sstep(e.te,e.te+0.55,D*1.3))*(1-0.35*tm*sstep(0,0.5,T))*Math.sqrt(hm);
+    s[ii]=v;sum+=v;
+  }
+  for(ii=0;ii<N;ii++){q[ii]=0;if(h[ii]>0.5)alive++;}
+  seeds.forEach(function(sd){q[sd]=h[sd];});
+  for(var it=0;it<60;it++){
+    var ch=false;
+    for(ii=0;ii<edges.length;ii++){
+      var e2=edges[ii],c1=q[e2.a]*s[ii]*h[e2.b],c2=q[e2.b]*s[ii]*h[e2.a];
+      if(c1>q[e2.b]+1e-6){q[e2.b]=c1;ch=true;}
+      if(c2>q[e2.a]+1e-6){q[e2.a]=c2;ch=true;}
+    }
+    if(!ch)break;
+  }
+  var hs=0;for(ii=0;ii<N;ii++)hs+=q[ii]*h[ii];
+  if(applyToNodes){
+    for(ii=0;ii<N;ii++){nodes[ii].h=h[ii];nodes[ii].tang=tg[ii];}
+    for(ii=0;ii<edges.length;ii++)edges[ii].s=s[ii];
+    plaques.forEach(function(p){p.vis=sstep(0,1,(A-p.th*0.9)/0.15);});
+  }
+  return {conn:sum/edges.length,alive:alive/N,health:hs/N,plaque:A,tau:T};
+}
+var curveCache={};
+function curve(cfg){
+  var key=(cfg.drug?1:0)+'_'+(cfg.life?1:0)+'_'+cfg.start;
+  if(curveCache[key])return curveCache[key];
+  var tr=traj(cfg),out=[];
+  for(var s=0;s<tr.length;s+=5)out.push(evalNet(tr[s][0],tr[s][1],tr[s][2],false).health);
+  curveCache[key]=out;return out; // one sample every 0.25 years
+}
+function healthAt(cfg,yr){var c=curve(cfg),f=clamp(yr/0.25,0,c.length-1),i0=Math.floor(f),i1=Math.min(c.length-1,i0+1);return lerp(c[i0],c[i1],f-i0);}
+
+/* ---------- state ---------- */
+var S={year:0,drug:false,life:false,start:9,playing:false};
+function cfgNow(){return {drug:S.drug,life:S.life,start:S.start};}
+var NONE={drug:false,life:false,start:0};
+var disp=[0.04,0.01,0],target=[0.04,0.01,0];
+var m=null;
+function recompute(snap){
+  target=stateAt(cfgNow(),S.year);
+  if(snap)disp=target.slice();
+}
+
+/* ---------- drawing ---------- */
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var dpr=Math.min(window.devicePixelRatio||1,2);
+cv.width=W*dpr;cv.height=H*dpr;
+function glow(r,g,b,size){
+  var c=document.createElement('canvas');c.width=c.height=size;var x=c.getContext('2d');
+  var gr=x.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+  gr.addColorStop(0,'rgba('+r+','+g+','+b+',1)');gr.addColorStop(0.25,'rgba('+r+','+g+','+b+',0.45)');gr.addColorStop(1,'rgba('+r+','+g+','+b+',0)');
+  x.fillStyle=gr;x.fillRect(0,0,size,size);return c;
+}
+var gCyan=glow(95,216,255,64),gWhite=glow(220,250,255,64),gAmber=glow(255,178,62,64),gMag=glow(255,95,210,64);
+var pulses=[],now=0,fireLog=[];
+function addPulse(e,dir,s){
+  if(pulses.length>240)return;
+  pulses.push({e:e,dir:dir,u:0,p:0.45+0.55*s,fade:(Math.random()>Math.pow(s,0.6))?0.15+0.6*Math.random():9});
+}
+function emit(idx,pOut,from){
+  var nd=nodes[idx];
+  for(var a=0;a<nd.adj.length;a++){
+    var ad=nd.adj[a];if(ad.e===from)continue;
+    var s=edges[ad.e].s;if(s<0.05)continue;
+    if(Math.random()>pOut)continue;
+    addPulse(ad.e,ad.dir,s);
+  }
+}
+function fireNode(idx,from,pOut){
+  var n=nodes[idx];
+  if(n.h<0.3||now-n.last<0.45)return;
+  n.flash=1;n.last=now;fireLog.push(now);
+  emit(idx,pOut,from);
+}
+var spont=0,seedT=0;
+function step(dt){
+  now+=dt;
+  seedT-=dt;
+  if(seedT<=0){seedT=0.55+Math.random()*0.5;var sd=seeds[Math.floor(Math.random()*seeds.length)];fireNode(sd,-1,0.9);}
+  spont-=dt;
+  if(spont<=0){spont=0.7+Math.random()*0.8;fireNode(Math.floor(Math.random()*N),-1,0.7);}
+  var keep=[],pt={x:0,y:0};
+  for(var p=0;p<pulses.length;p++){
+    var pl=pulses[p],e=edges[pl.e];
+    pl.u+=dt*150/e.len;
+    if(pl.u>=pl.fade)continue;
+    if(pl.u>=1){fireNode(pl.dir>0?e.b:e.a,pl.e,0.26);continue;}
+    keep.push(pl);
+  }
+  pulses=keep;
+  for(var n=0;n<N;n++)nodes[n].flash=Math.max(0,nodes[n].flash-dt*2.4);
+  while(fireLog.length&&fireLog[0]<now-3)fireLog.shift();
+}
+function mix(a,b,t){return Math.round(a+(b-a)*t);}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var bg=ctx.createRadialGradient(W*0.5,H*0.5,40,W*0.5,H*0.5,W*0.75);
+  bg.addColorStop(0,'#0a1020');bg.addColorStop(1,'#03050a');
+  ctx.globalCompositeOperation='source-over';ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  var i,n,e,pt={x:0,y:0};
+  /* faint ghosts of lost connections */
+  ctx.lineCap='round';
+  for(i=0;i<edges.length;i++){
+    e=edges[i];
+    if(e.s<0.6){
+      ctx.strokeStyle='rgba(120,135,170,'+(0.07*(1-e.s))+')';ctx.lineWidth=0.8;ctx.setLineDash([2,5]);
+      ctx.beginPath();ctx.moveTo(nodes[e.a].x,nodes[e.a].y);ctx.quadraticCurveTo(e.cx,e.cy,nodes[e.b].x,nodes[e.b].y);ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);
+  ctx.globalCompositeOperation='lighter';
+  for(i=0;i<edges.length;i++){
+    e=edges[i];if(e.s<0.03)continue;
+    var s=e.s,a=0.05+0.6*s;
+    ctx.strokeStyle='rgba('+mix(150,70,s)+','+mix(110,205,s)+','+mix(190,255,s)+','+a+')';
+    ctx.lineWidth=0.4+2.1*s;
+    ctx.beginPath();ctx.moveTo(nodes[e.a].x,nodes[e.a].y);ctx.quadraticCurveTo(e.cx,e.cy,nodes[e.b].x,nodes[e.b].y);ctx.stroke();
+  }
+  /* plaques */
+  for(i=0;i<plaques.length;i++){
+    var pq=plaques[i];if(pq.vis<0.02)continue;
+    var sc=pq.vis;
+    ctx.globalAlpha=0.5*sc;ctx.drawImage(gAmber,pq.x-26*sc,pq.y-26*sc,52*sc,52*sc);
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation='source-over';
+    for(var b=0;b<pq.blobs.length;b++){
+      var bl=pq.blobs[b];
+      ctx.fillStyle='rgba(255,170,50,'+(0.55*sc)+')';
+      ctx.beginPath();ctx.arc(pq.x+bl[0]*sc,pq.y+bl[1]*sc,bl[2]*sc,0,6.283);ctx.fill();
+      ctx.fillStyle='rgba(255,226,150,'+(0.5*sc)+')';
+      ctx.beginPath();ctx.arc(pq.x+bl[0]*sc-0.8,pq.y+bl[1]*sc-0.8,bl[2]*sc*0.45,0,6.283);ctx.fill();
+    }
+    ctx.globalCompositeOperation='lighter';
+  }
+  /* pulses */
+  for(i=0;i<pulses.length;i++){
+    var pl=pulses[i];e=edges[pl.e];epos(e,pl.dir>0?pl.u:1-pl.u,pt);
+    var fadeOut=pl.fade<9?1-clamp((pl.u-(pl.fade-0.2))/0.2,0,1):1;
+    ctx.globalAlpha=pl.p*fadeOut;
+    ctx.drawImage(gWhite,pt.x-11,pt.y-11,22,22);
+  }
+  ctx.globalAlpha=1;
+  /* neurons */
+  for(i=0;i<N;i++){
+    n=nodes[i];
+    if(n.h<0.3){
+      ctx.globalCompositeOperation='source-over';
+      ctx.fillStyle='rgba(60,68,88,.8)';ctx.beginPath();ctx.arc(n.x,n.y,3.4,0,6.283);ctx.fill();
+      ctx.strokeStyle='rgba(110,120,145,.5)';ctx.lineWidth=0.8;ctx.beginPath();ctx.arc(n.x,n.y,5.2,0,6.283);ctx.stroke();
+      ctx.globalCompositeOperation='lighter';
+      continue;
+    }
+    var hh=n.h,fl=n.flash,gs=(34+26*fl)*(0.45+0.55*hh);
+    ctx.globalAlpha=(0.35+0.65*fl)*hh;ctx.drawImage(gCyan,n.x-gs/2,n.y-gs/2,gs,gs);
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation='source-over';
+    var rr=mix(95,230,fl),gg=mix(216,252,fl),bb=255;
+    ctx.fillStyle='rgba('+rr+','+gg+','+bb+','+(0.45+0.55*hh)+')';
+    ctx.beginPath();ctx.arc(n.x,n.y,4.2+0.9*hh+1.6*fl,0,6.283);ctx.fill();
+    ctx.globalCompositeOperation='lighter';
+    if(n.tang>0.12&&n.h>=0.3){
+      var tt=n.tang,R0=4+7*tt;
+      ctx.globalAlpha=0.8*tt;ctx.drawImage(gMag,n.x-18,n.y-18,36,36);
+      ctx.globalAlpha=1;
+      ctx.strokeStyle='rgba(255,95,210,'+(0.4+0.5*tt)+')';ctx.lineWidth=1.7;
+      ctx.beginPath();
+      for(var kk=0;kk<n.knot.length;kk++){
+        var kn=n.knot[kk],ang=kn[0]+kk*2.1,rad=R0*kn[1];
+        var px=n.x+Math.cos(ang)*rad,py=n.y+Math.sin(ang)*rad;
+        if(kk===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.globalCompositeOperation='source-over';
+  ctx.font='11px system-ui,sans-serif';ctx.fillStyle='rgba(150,170,205,.55)';
+  ctx.textAlign='right';ctx.fillText('signals enter here',W-10,22);
+  ctx.textAlign='left';ctx.fillText('\u25CB memory area: tangles start here',10,H-10);
+  var o=nodes[origin];
+  ctx.strokeStyle='rgba(255,95,210,.35)';ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(o.x,o.y,22,0,6.283);ctx.stroke();ctx.setLineDash([]);
+  var sx=0,sy=0;seeds.forEach(function(sd){sx+=nodes[sd].x;sy+=nodes[sd].y;});
+  ctx.strokeStyle='rgba(95,216,255,.3)';ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(sx/3,sy/3,28,0,6.283);ctx.stroke();ctx.setLineDash([]);
+}
+
+/* ---------- chart ---------- */
+var ch=document.getElementById('chart'),cx=ch.getContext('2d'),CW=600,CH=210;
+ch.width=CW*dpr;ch.height=CH*dpr;
+function drawChart(){
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,CW,CH);
+  var L=40,Rr=CW-14,T=14,B=CH-30,gw=Rr-L,gh=B-T;
+  function X(y){return L+gw*y/YMAX;} function Y(v){return B-gh*clamp(v,0,1);}
+  cx.font='11px system-ui,sans-serif';cx.fillStyle='#9aa3b2';cx.strokeStyle='#272b38';cx.lineWidth=1;
+  cx.textAlign='right';
+  [0,0.25,0.5,0.75,1].forEach(function(v){cx.beginPath();cx.moveTo(L,Y(v));cx.lineTo(Rr,Y(v));cx.stroke();cx.fillText(Math.round(v*100)+'%',L-5,Y(v)+4);});
+  cx.textAlign='center';
+  [0,5,10,15,20].forEach(function(y){cx.fillText(y,X(y),B+14);});
+  cx.fillText('Years of disease',L+gw/2,CH-4);
+  var tx=S.drug||S.life;
+  if(tx){
+    cx.strokeStyle='rgba(95,216,255,.45)';cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(X(S.start),T);cx.lineTo(X(S.start),B);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle='#5fd8ff';cx.textAlign=S.start>14?'right':'left';cx.fillText('treatment starts',X(S.start)+(S.start>14?-4:4),T+10);
+  }
+  function line(c,color,w,dash,glowc){
+    cx.save();cx.strokeStyle=color;cx.lineWidth=w;cx.setLineDash(dash||[]);
+    if(glowc){cx.shadowColor=glowc;cx.shadowBlur=8;}
+    cx.beginPath();for(var s=0;s<c.length;s++){var x=X(s*0.25),y=Y(c[s]);if(s===0)cx.moveTo(x,y);else cx.lineTo(x,y);}cx.stroke();cx.restore();
+  }
+  line(curve(NONE),'#7a8296',2,[5,4]);
+  line(curve(cfgNow()),'#5fd8ff',2.5,null,'#5fd8ff');
+  var hv=healthAt(cfgNow(),S.year);
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(X(S.year),Y(hv),4.5,0,6.283);cx.fill();
+  cx.strokeStyle='rgba(255,255,255,.25)';cx.beginPath();cx.moveTo(X(S.year),T);cx.lineTo(X(S.year),B);cx.stroke();
+}
+
+/* ---------- UI ---------- */
+function $(id){return document.getElementById(id);}
+function pct(v){return Math.round(v*100)+'%';}
+function colorFor(v){return v>0.66?'#4ade80':v>0.33?'#fbbf24':'#f87171';}
+function setBar(id,v,col){var b=$(id);b.style.width=Math.round(v*100)+'%';if(col!==false)b.style.background=col||colorFor(v);}
+function fmtYear(y){return (Math.round(y*4)/4).toString().replace(/\.0+$/,'');}
+function stageText(h){
+  return h>=0.85?'Quiet changes: no symptoms yet.':h>=0.6?'Mild memory trouble.':h>=0.2?'Moderate: daily life is affected.':'Severe: most of the network is cut off.';
+}
+var HELP_TX={
+  none:'Turn on one or both treatments, then slide forward to compare with doing nothing (the dashed line).',
+  drug:'The drug clears plaque and slows new plaque. Tangles are already spreading on their own, so watch whether the decline stops. It will not.',
+  life:'Exercise, sleep, blood pressure control and staying socially active each help a little: they slow tangles and protect connections.',
+  both:'Both together: the drug clears plaque while healthy habits slow tangles and protect connections. Compare when they start.'
+};
+var HELP_START={4:'Early: the quiet years before any symptoms. Most of the network is still intact to protect.',9:'Middle: mild memory trouble has begun. Part of the network is already lost.',14:'Late: moderate disease. Treatment can protect what is left, but lost connections do not return.'};
+function updateUI(){
+  var cfg=cfgNow(),st=target;
+  var mt=evalNet(st[0],st[1],st[2],false);
+  $('hYear').textContent=fmtYear(S.year);$('yrName').textContent=fmtYear(S.year);
+  $('hConn').textContent=pct(mt.conn);$('hAlive').textContent=pct(mt.alive);$('hHealth').textContent=pct(mt.health);
+  setBar('bConn',mt.conn);setBar('bAlive',mt.alive);setBar('bHealth',mt.health);
+  $('gPlaque').textContent=pct(mt.plaque);$('gTau').textContent=pct(mt.tau);setBar('bPlaque',mt.plaque,false);setBar('bTau',mt.tau,false);
+  $('yr').value=S.year;
+  $('bDrug').textContent='Plaque-clearing drug: '+(S.drug?'On':'Off');$('bDrug').classList.toggle('on',S.drug);$('bDrug').setAttribute('aria-pressed',S.drug);
+  $('bLife').textContent='Healthy lifestyle: '+(S.life?'On':'Off');$('bLife').classList.toggle('on',S.life);$('bLife').setAttribute('aria-pressed',S.life);
+  var tx=S.drug||S.life;
+  $('helpTx').textContent=HELP_TX[S.drug&&S.life?'both':S.drug?'drug':S.life?'life':'none'];
+  $('helpStart').textContent=HELP_START[S.start];
+  Array.prototype.forEach.call($('optStart').children,function(b){b.classList.toggle('on',+b.dataset.v===S.start);});
+  $('bPlay').innerHTML=S.playing?'&#10074;&#10074; Pause':'&#9654; Play forward';
+  /* caption */
+  var cap='<b>Year '+fmtYear(S.year)+': '+stageText(mt.health)+'</b> ';
+  if(S.year<0.5)cap+='Signals spread along many routes, so the whole network lights up.';
+  else if(mt.health>=0.85)cap+='Plaques are starting to collect between neurons, but the signal still gets everywhere.';
+  else if(mt.health>=0.6)cap+='Tangles are spreading outward from the memory area and some connections are thinning. Signals take longer routes.';
+  else if(mt.health>=0.2)cap+='Many connections are gone and neurons are dying, so whole regions rarely receive a signal.';
+  else cap+='Only a few dim pathways remain. Firing is sparse and scattered.';
+  if(tx&&S.year>=S.start)cap+=' Treatment is working.';
+  else if(tx)cap+=' Treatment starts at year '+S.start+'.';
+  $('caption').innerHTML=cap;
+  /* results */
+  var base=healthAt(NONE,S.year),mine=healthAt(cfg,S.year),rt;
+  if(!tx){
+    rt='<p class="big">At year '+fmtYear(S.year)+', with no treatment, memory network health is '+pct(base)+'.</p><p>Switch on a treatment above to see how much of the gap you can close.</p>';
+  }else{
+    var diff=Math.round((mine-base)*100);
+    rt='<p class="big">At year '+fmtYear(S.year)+': no treatment '+pct(base)+', your choices '+pct(mine)+(S.year>=S.start?' ('+(diff>=0?'+':'')+diff+' points)':'')+'.</p>';
+    if(S.drug&&!S.life)rt+='<p>The plaque is mostly cleared, but tangles already spreading inside cells keep damaging connections. Clearing plaque alone only slows the decline.</p>';
+    else if(!S.drug&&S.life)rt+='<p>Healthy habits help a little everywhere, but they cannot clear plaque that is already there.</p>';
+    else rt+='<p>The drug clears plaque while healthy habits slow tangles and protect connections. Together they do more than either alone.</p>';
+    rt+='<p>'+(S.start<=4?'Starting early protects the most because there is still a lot to protect.':S.start<=9?'Starting in the middle saves some, but part of the network is already gone for good.':'Starting late mostly protects what is left. Connections already lost do not grow back.')+'</p>';
+  }
+  $('resText').innerHTML=rt;
+  var hasTx=S.drug||S.life,dd=hasTx?S.drug:true,ll=hasTx?S.life:true;
+  var cells=[['Never',healthAt(NONE,YMAX),!hasTx||false],['Late (yr 14)',healthAt({drug:dd,life:ll,start:14},YMAX),hasTx&&S.start===14],['Middle (yr 9)',healthAt({drug:dd,life:ll,start:9},YMAX),hasTx&&S.start===9],['Early (yr 4)',healthAt({drug:dd,life:ll,start:4},YMAX),hasTx&&S.start===4]];
+  $('cmpStart').innerHTML=cells.map(function(c){return '<div class="'+(c[2]?'me':'')+'"><b>'+pct(c[1])+'</b>'+c[0]+'</div>';}).join('');
+  var w=[['Never',healthAt(NONE,YMAX),false],['Drug only',healthAt({drug:true,life:false,start:S.start},YMAX),S.drug&&!S.life],['Lifestyle only',healthAt({drug:false,life:true,start:S.start},YMAX),!S.drug&&S.life],['Both',healthAt({drug:true,life:true,start:S.start},YMAX),S.drug&&S.life]];
+  $('cmpWhich').innerHTML=w.map(function(c){return '<div class="'+(c[2]?'me':'')+'"><b>'+pct(c[1])+'</b>'+c[0]+'</div>';}).join('');
+  drawChart();
+}
+function setYear(y){S.year=clamp(y,0,YMAX);recompute(false);updateUI();}
+function onChange(){recompute(false);updateUI();}
+$('yr').addEventListener('input',function(){S.playing=false;setYear(parseFloat(this.value));});
+$('bPlay').addEventListener('click',function(){
+  if(S.playing){S.playing=false;}else{if(S.year>=YMAX-0.01)S.year=0;S.playing=true;}
+  recompute(false);updateUI();
+});
+$('bReset').addEventListener('click',function(){S.playing=false;S.year=0;S.drug=false;S.life=false;S.start=9;recompute(false);updateUI();});
+$('bDrug').addEventListener('click',function(){S.drug=!S.drug;onChange();});
+$('bLife').addEventListener('click',function(){S.life=!S.life;onChange();});
+$('optStart').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;S.start=+b.dataset.v;onChange();});
+cv.addEventListener('pointerdown',function(ev){
+  var r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H,bi=-1,bd=34*34;
+  for(var i=0;i<N;i++){var dx=nodes[i].x-x,dy=nodes[i].y-y,d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i;}}
+  if(bi>=0){nodes[bi].last=-9;fireNode(bi,-1,0.95);}
+});
+
+/* ---------- main loop ---------- */
+var lastT=0;
+function frame(ts){
+  var dt=Math.min(0.05,(ts-lastT)/1000||0.016);lastT=ts;
+  if(S.playing){
+    S.year+=dt*1.4;
+    if(S.year>=YMAX){S.year=YMAX;S.playing=false;}
+    recompute(false);updateUI();
+  }
+  var k=Math.min(1,dt*5);
+  var moved=false;
+  for(var q2=0;q2<3;q2++){var df=target[q2]-disp[q2];if(Math.abs(df)>1e-4){disp[q2]+=df*k;moved=true;}else disp[q2]=target[q2];}
+  if(moved||!m){m=evalNet(disp[0],disp[1],disp[2],true);}
+  step(dt);draw();
+  requestAnimationFrame(frame);
+}
+function settle(){disp=target.slice();m=evalNet(disp[0],disp[1],disp[2],true);}
+recompute(true);m=evalNet(disp[0],disp[1],disp[2],true);
+updateUI();
+for(var warm=0;warm<90;warm++)step(0.033);
+requestAnimationFrame(frame);
+
+window.__cb={
+  S:S,nodes:nodes,edges:edges,
+  setYear:function(y){S.playing=false;setYear(y);settle();},
+  setDrug:function(v){S.drug=!!v;onChange();settle();},
+  setLife:function(v){S.life=!!v;onChange();settle();},
+  setStart:function(v){S.start=v;onChange();settle();},
+  settle:settle,
+  metrics:function(){return evalNet(target[0],target[1],target[2],false);},
+  healthAt:function(c,y){return healthAt(c,y);},
+  pulses:function(){return pulses.length;},
+  firesPerSec:function(){return fireLog.length/3;},
+  plaquesVisible:function(){return plaques.filter(function(p){return p.vis>0.5;}).length;},
+  tangledNeurons:function(){return nodes.filter(function(n){return n.tang>0.3;}).length;},
+  deadNeurons:function(){return nodes.filter(function(n){return n.h<0.3;}).length;}
+};
+})();
+</script>
+</body>
+</html>
